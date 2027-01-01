@@ -2,6 +2,8 @@
 
 A single-file (`index.html`) group expense splitter and payback calculator built with zero backend dependencies. Add participants, log multi-currency expenses with live FX rates and manual overrides, simplify debts into the fewest transfers, and share a WhatsApp-ready summary or PNG card.
 
+**Live Demo:** https://komorebi-split-payback.netlify.app/
+
 ## Features
 
 - **Minimum-Transfer Settlement**: Aggregates net balances and computes the fewest transfers needed to settle up, with rounding transparency.
@@ -19,6 +21,6 @@ A single-file (`index.html`) group expense splitter and payback calculator built
 
 ## Deployment
 
-Hosted as a static single-file app via GitHub Pages (and compatible with Netlify or Vercel).
+Hosted as a static single-file app via Netlify (`https://komorebi-split-payback.netlify.app/`), connected to the `main` branch of this repository for automatic updates.
 
 Designed by Komorebi Studio
