@@ -1,0 +1,517 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Group Split &amp; Payback</title>
+<meta name="claude:search" content="A group expense splitter and AA payback calculator. Add people and shared costs, see who pays whom in the fewest transfers, then copy a text summary or save an image card. Light, leafy design.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5ee;--card:#fffffff0;--ink:#17322a;--mute:#587067;--line:#d4e3d8;--leaf:#17674c;--onleaf:#fff;--sun:#ffd76a;--red:#b5402f;--soft:#e4f0e7;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1d18;--card:#182a23f0;--ink:#e8f3ec;--mute:#9db5aa;--line:#2d453b;--leaf:#72d1a7;--onleaf:#0d2119;--sun:#e9bd4b;--red:#ff9a88;--soft:#213a30;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0f1d18;--card:#182a23f0;--ink:#e8f3ec;--mute:#9db5aa;--line:#2d453b;--leaf:#72d1a7;--onleaf:#0d2119;--sun:#e9bd4b;--red:#ff9a88;--soft:#213a30;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:16px/1.5 Figtree,system-ui,sans-serif;color:var(--ink);background:radial-gradient(circle at 8% 0,color-mix(in srgb,var(--sun) 45%,transparent),transparent 34%),radial-gradient(circle at 95% 18%,color-mix(in srgb,#46b98a 30%,transparent),transparent 38%),radial-gradient(circle at 40% 100%,color-mix(in srgb,#8fcf6a 22%,transparent),transparent 45%),var(--bg)}
+.wrap{max-width:1040px;margin:auto;padding:24px 16px}
+h1,h2,.big{font-family:"Bricolage Grotesque",Figtree,sans-serif;line-height:1.15;margin:0}
+h1{font-size:2.2rem}h2{font-size:1.25rem;margin-bottom:12px}
+p{margin:6px 0}.mute{color:var(--mute);font-size:.88rem}
+header,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+header{justify-content:space-between;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:1fr}h1{font-size:1.7rem}}
+.col{display:grid;gap:18px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 14px 34px -22px #0b3b2a66}
+input,select,button{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:8px 12px;min-width:0}
+button{cursor:pointer;font-weight:600}
+button:hover{border-color:var(--leaf)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.primary{background:var(--leaf);color:var(--onleaf);border-color:var(--leaf)}
+.danger{color:var(--red)}
+.grow{flex:1 1 130px}
+.chip{display:flex;background:var(--soft);border-radius:99px;padding:2px 4px}
+.chip input{border:0;background:none;width:8.5em;padding:4px 8px}
+.chip button{border:0;background:none;padding:2px 9px}
+.pill{display:inline-block;background:var(--soft);border-radius:99px;padding:1px 10px;font-size:.8rem}
+.item{border-top:1px solid var(--line);padding:12px 0}
+.item .row{justify-content:space-between;flex-wrap:nowrap}
+.item b{overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:10px 0}
+label.check{display:inline-flex;gap:6px;align-items:center;margin:0 14px 6px 0}
+.hero{background:var(--leaf);color:var(--onleaf);border-radius:20px;padding:22px}
+.big{font-size:2.6rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.transfer{display:flex;justify-content:space-between;gap:10px;background:var(--soft);border-left:6px solid var(--sun);border-radius:12px;padding:12px;margin-bottom:8px}
+.transfer strong{white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+td,th{text-align:right;padding:6px 0 6px 8px;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left;padding-left:0;overflow-wrap:anywhere}
+footer{text-align:center;color:var(--mute);margin-top:28px;font-size:.9rem}
+#toast{position:fixed;left:50%;bottom:0;transform:translateX(-50%);margin-bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;width:max-content;max-width:90%;z-index:9}
+#toast:empty{display:none}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);width:min(440px,92vw);max-height:88vh;padding:20px}
+dialog::backdrop{background:#0008}
+dialog img,dialog textarea{width:100%;border-radius:10px}
+dialog textarea{height:240px}
+
+input,select,button{height:42px;transition:border-color .15s,box-shadow .15s,background-color .15s,transform .15s}
+input[type=checkbox]{height:auto;accent-color:var(--leaf)}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:32px;background:var(--card) linear-gradient(45deg,transparent 50%,var(--mute) 50%) calc(100% - 17px) 18px/5px 5px no-repeat;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px #0b3b2a80}
+button:active{transform:none;box-shadow:none}
+input:hover,select:hover{border-color:var(--mute)}
+:focus-visible{outline:2px solid var(--leaf);outline-offset:2px}
+input:focus-visible,select:focus-visible{outline:2px solid transparent;border-color:var(--leaf);box-shadow:0 0 0 3px color-mix(in srgb,var(--leaf) 25%,transparent)}
+.card{transition:box-shadow .2s,border-color .2s}
+.card:hover{border-color:color-mix(in srgb,var(--leaf) 35%,var(--line));box-shadow:0 18px 38px -22px #0b3b2a99}
+.grid,.col{gap:16px}
+.grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:761px) and (min-height:860px){.side{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}}
+.fields{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+.fields label{display:grid;gap:4px;font-size:.85rem;font-weight:600;white-space:nowrap}
+.fields input,.fields select{width:100%;font-size:1rem;font-weight:400}
+@media(max-width:520px){.fields{grid-template-columns:repeat(2,minmax(0,1fr))}.fields label:first-child{grid-column:1/-1}}
+.splithead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:14px 0 8px;font-weight:600}
+.splithead button{height:34px;padding:0 12px;font-size:.85rem}
+#split{margin-bottom:12px}
+.av{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;color:#fff;font-weight:600;font-size:.85rem;line-height:1}
+.chip{align-items:center;padding:3px 4px}
+.chip input,.chip button{height:32px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.item>*{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{text-align:right;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:6px;justify-content:flex-end;overflow:visible}
+.acts button{height:32px;padding:0 10px;font-size:.85rem}
+@media(max-width:520px){.item .meta,.acts{grid-column:1/-1}}
+.transfer{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;border-left:0}
+.flow{display:flex;align-items:center;gap:4px;color:var(--mute)}
+.transfer .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.settled{display:block}
+table{font-size:.85rem}
+td,th{white-space:nowrap;padding:8px 0 8px 8px;vertical-align:middle}
+.person{display:flex;align-items:center;gap:7px}
+.person .av{width:24px;height:24px;font-size:.75rem}
+.person span:last-child{max-width:7em;overflow:hidden;text-overflow:ellipsis}
+.bar{position:relative;width:76px;height:6px;margin:4px 0 0 auto;border-radius:6px;background:var(--soft)}
+.bar::after{content:"";position:absolute;left:50%;top:-2px;width:1px;height:10px;background:var(--mute)}
+.bar i{position:absolute;top:0;height:6px}
+#copy{min-width:11em}
+#copy.done{background:var(--sun);border-color:var(--sun);color:#17322a}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+button.av{height:30px;padding:0;border:0}
+button.av.on{box-shadow:0 0 0 3px var(--sun)}
+.triprow{display:flex;gap:8px;margin-bottom:12px}
+.triprow input{flex:1}.triprow button{white-space:nowrap}
+.filter{border-radius:99px;background:var(--sun);color:#17322a;border-color:var(--sun);height:32px;font-size:.85rem;margin-bottom:8px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item.hit{background:var(--soft);padding-inline:10px;border-radius:10px;margin-bottom:4px}
+.trip{display:flex;gap:8px;margin-bottom:8px}
+.trip button:first-child{flex:1;min-width:0;height:auto;text-align:left}
+.trip .on{border:2px solid var(--leaf)}
+.trip span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+button.cat{height:28px;width:28px;padding:0;border:0;background:var(--soft);border-radius:8px;font-weight:400;margin-right:4px}
+.settle{display:flex;align-items:center;gap:6px;font-weight:600;font-size:.85rem}
+.fields{grid-template-columns:minmax(0,1.2fr) minmax(0,1.5fr) minmax(0,1fr)}
+.money{display:flex;gap:4px}.fields .money input{flex:1;min-width:0}.fields .money select{width:80px;flex:none;padding-left:8px;background-position:calc(100% - 14px) 18px,calc(100% - 9px) 18px}
+#fx{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px;font-size:.9rem}#fx[hidden]{display:none}#rate{width:8.5em;height:36px}
+.item .amt small{color:var(--mute);font-weight:400}
+.rateRow{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}.rateRow input{width:9em}
+@media(max-width:520px){.fields{grid-template-columns:minmax(0,1fr)}.item .amt.fx{grid-column:1/-1;text-align:left}}
+.fxbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.fxbar button{height:28px;padding:0 10px;font-size:.8rem}.fxbar a{color:inherit}
+#rate[readonly]{background:var(--soft);color:var(--mute)}#fx .check{margin:0}#live{height:32px;font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Group Split &amp; Payback</h1><p class="mute">Add what everyone paid. Settle up in the fewest transfers.</p><p class="mute fxbar"><span id="fxStatus" role="status"></span><button id="refresh"></button><a id="credit" href="https://www.exchangerate-api.com" target="_blank" rel="noopener" hidden>Rates By Exchange Rate API</a></p></div>
+  <div class="row">
+    <button id="lang" aria-label="Switch language / 切换语言"></button>
+    <label class="settle"><span id="settleLabel">Settle in</span><select id="currency"></select></label>
+    <button id="fresh">New empty trip</button><button id="demo">Reset demo</button><button id="clear" class="danger">Clear all</button>
+  </div>
+</header>
+<div class="grid">
+<div class="col">
+  <section class="card">
+    <h2>Trip and members</h2>
+    <div class="triprow"><input id="title" maxlength="50"><button id="trips" aria-haspopup="dialog"></button></div>
+    <div id="members" class="row"></div>
+    <div class="row" style="margin-top:10px"><input id="newName" class="grow" placeholder="New member name" maxlength="24" aria-label="New member name"><button id="addMember">Add member</button></div>
+  </section>
+  <section class="card">
+    <h2 id="formTitle">Add an expense</h2>
+    <div class="fields">
+      <label>What was it for?<input id="note" placeholder="e.g. Dinner" maxlength="60"></label>
+      <label>Amount<span class="money"><input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00"><select id="amcur" aria-label="Expense currency"></select></span></label>
+      <label>Paid by<select id="payer"></select></label>
+    </div>
+    <div id="fx" hidden><span id="fxFrom"></span><input id="rate" type="number" min="0" step="any" inputmode="decimal" aria-label="Exchange rate"><span id="fxTo"></span><label class="check"><input id="custom" type="checkbox"><span id="customLabel">Custom rate</span></label><button id="live" type="button" hidden>Reset to live</button></div>
+    <div class="splithead"><span id="splitLabel">Split equally among</span><button id="all" type="button">Select all</button></div>
+    <div id="split" role="group" aria-labelledby="splitLabel"></div>
+    <div class="row"><button id="save" class="primary">Add expense</button><button id="cancel" hidden>Cancel edit</button></div>
+  </section>
+  <section class="card"><h2>Expenses</h2><div id="list"></div></section>
+</div>
+<div class="col side">
+  <section class="hero"><div>Total spend</div><div class="big" id="total"></div><div id="count"></div></section>
+  <section class="card">
+    <h2>Who pays whom</h2><div id="transfers"></div><p class="mute" id="rounding"></p>
+    <div class="row"><button id="copy" class="primary">Copy Summary</button><button id="image">Save Image</button></div>
+  </section>
+  <section class="card"><h2>Balances</h2><div id="balances"></div></section>
+</div>
+</div>
+<footer>Designed by Komorebi Studio</footer>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<script>
+const OLD='komorebi-split-v1', KEY='komorebi-trips-v2', CUR={MYR:'RM',USD:'US$',SGD:'S$',EUR:'€',JPY:'¥',THB:'฿',GBP:'£'}, FX={MYR:1,USD:4.45,SGD:3.32,EUR:4.8,JPY:.03,THB:.127,GBP:5.6};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COLORS=['#d9593f','#7656c9','#1f7fb8','#b5761a','#c2457f','#27845c','#4b63c4','#8a6a4f'];
+const av=id=>`<button type="button" class="av${filter===id?' on':''}" data-filter="${esc(id)}" aria-pressed="${filter===id}" title="${esc(tr('Filter by {0}',name(id)))}" style="background:${COLORS[Math.max(0,S.members.findIndex(m=>m.id===id))%COLORS.length]}" >${esc([...name(id)][0].toUpperCase())}</button>`;
+const uid=()=>Math.random().toString(36).slice(2,9);
+const demo=()=>({rates:{},lastCur:null,title:'Penang weekend',currency:'MYR',members:['Ali','Mei','Ravi','Sarah'].map((name,i)=>({id:'m'+i,name})),expenses:[
+ {id:'e1',note:'Homestay',cents:48000,payer:'m1',cur:'MYR',split:['m0','m1','m2','m3']},
+ {id:'e2',note:'Seafood dinner',cents:18650,payer:'m0',cur:'MYR',split:['m0','m1','m2','m3']},
+ {id:'e3',note:'Petrol and tolls',cents:12000,payer:'m2',cur:'MYR',split:['m0','m2','m3']}]});
+const ZH={'Custom rate':'自定义汇率','Reset to live':'恢复实时汇率','Updated {0}':'更新于 {0}','Checking rates…':'正在获取汇率…','Live FX':'实时汇率','Cached':'缓存汇率','Offline fallback':'离线备用汇率','Built-in estimates':'内置估算汇率','Refresh FX':'刷新汇率','Rates updated':'汇率已更新','Couldn’t fetch rates. Check your connection and try again.':'无法获取汇率，请检查网络后重试。','New empty trip':'新建空行程','today':'今天','Checking live rates…':'正在获取实时汇率…','Live FX · updated {0}':'实时汇率 · {0}更新','Saved rates · from {0}':'缓存汇率 · {0}','Offline fallback rates':'离线备用汇率','Live rates can’t load inside an artifact. Open the downloaded file to get them.':'Artifact 内无法加载实时汇率，请打开下载的文件。','New trip started':'已新建行程','Add members first, then your first expense.':'请先添加成员，再记录第一笔支出。','Settle in':'结算货币','Rates':'汇率','Exchange rates':'汇率设置','Saved expenses keep their rate when live rates change. Saving here updates expenses without a typed rate.':'已保存的支出不随实时汇率变动。在此保存会更新未手动输入汇率的支出。','Cancel':'取消','Save rates':'保存汇率','Enter an exchange rate above zero':'请输入大于零的汇率','All amounts converted to {0}':'所有金额已换算为 {0}','Settled in {0}':'结算货币：{0}','*Converted expenses*':'*外币换算*','Expense currency':'支出货币','Exchange rate':'汇率','Change category':'点击切换分类','Group Split & Payback':'分账结算','Add what everyone paid. Settle up in the fewest transfers.':'记录每人付款，用最少的转账次数结清。','Reset demo':'恢复示例','Clear all':'全部清空','Trip and members':'行程与成员','Trip or group name':'行程或群组名称','New member name':'新成员姓名','Add member':'添加成员','Add an expense':'添加支出','Edit expense':'编辑支出','What was it for?':'用途','e.g. Dinner':'例如：晚餐','Amount':'金额','Paid by':'付款人','Split equally among':'平均分摊给','Select all':'全选','Add expense':'添加支出','Save changes':'保存修改','Cancel edit':'取消编辑','Expenses':'支出明细','Total spend':'总支出','Who pays whom':'转账方案','Copy Summary':'复制摘要','✓ Copied!':'✓ 已复制','Save Image':'保存图片','Balances':'收支结余','Name':'姓名','Paid':'已付','Share':'应付','Net':'净额','Edit':'编辑','Delete':'删除','Trips':'行程记录','Trip history':'行程记录','New trip':'新建行程','Untitled trip':'未命名行程','Close':'关闭','{0} expenses':'{0} 笔支出','{0} members':'{0} 位成员','Paid by {0}':'{0} 付款','{0} people':'{0} 人','{0}/ea':'每人 {0}','{0} pays {1}':'{0} 付给 {1}','Showing {0} ({1}). Clear filter ×':'正在查看 {0}（{1}）· 清除筛选 ×','Filter by {0}':'按 {0} 筛选','Split among {0}':'分摊：{0}','No expenses yet. Add the first one above.':'还没有支出，请在上方添加。','No expenses for this member.':'该成员没有相关支出。','Add a member first.':'请先添加成员。','All settled. Nobody owes anything.':'已全部结清，无人欠款。','All settled. Add an expense to start splitting.':'已结清。添加支出即可开始分账。','All settled':'已全部结清','Some amounts don’t divide evenly, so a few shares differ by one smallest unit.':'部分金额无法整除，个别份额相差一个最小单位。','Could not save on this device':'无法在此设备上保存','Currency label changed. Amounts are not converted.':'已更换货币标识，金额不换算。','That name is already used':'该姓名已存在','Enter a name first':'请先输入姓名','Names must be unique and not empty':'姓名不能为空或重复','{0} is in an expense. Edit or delete it first.':'{0} 有相关支出，请先编辑或删除。','Enter an amount above zero':'请输入大于零的金额','Choose at least one person to split with':'请至少选择一位分摊人','Expense':'支出','Expense added':'已添加支出','Changes saved':'修改已保存','Delete this expense?':'删除这笔支出？','Keep it':'保留','Delete expense':'删除支出','Reset to demo data?':'恢复示例数据？','This trip’s members and expenses will be replaced.':'当前行程的成员和支出将被替换。','Keep my data':'保留数据','Demo restored':'已恢复示例','Clear all?':'全部清空？','This removes every member and expense in this trip. It cannot be undone.':'将删除本行程的所有成员和支出，且无法撤销。','Cleared':'已清空','Delete this trip?':'删除该行程？','“{0}” and its expenses will be gone for good.':'“{0}”及其支出将被永久删除。','Delete trip':'删除行程','Group split':'分账','*Each person’s share*':'*每人分摊*','(paid {0})':'（已付 {0}）','*Settle up*':'*转账结算*','Some shares differ by one smallest unit due to rounding.':'因四舍五入，个别份额相差一个最小单位。','Summary copied':'摘要已复制','Copy your summary':'复制摘要','Your summary card':'分享卡片','If the download doesn’t start, press and hold or right-click the image to save it.':'若下载未开始，请长按或右键点击图片保存。','Download PNG':'下载 PNG','Download unavailable here. Save the image from the preview.':'此处无法下载，请直接保存预览图片。','Image saved':'图片已保存','Image was not saved':'图片未保存'};
+let DB=null,editing=null,filter=null;
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const valid=d=>d&&Array.isArray(d.members)&&Array.isArray(d.expenses)&&CUR[d.currency];
+const trip=d=>({...d,id:uid(),updatedAt:Date.now()});
+const saved=read(KEY);
+if(saved&&Array.isArray(saved.trips)&&saved.trips.length&&saved.trips.every(valid))DB=saved;
+else{const o=read(OLD),first=trip(valid(o)?o:demo());DB={trips:[first],activeTripId:first.id,lang:'en'}}
+// Older data had no per-expense currency: it was entered in the trip currency.
+DB.trips.forEach(t=>{const o=t.rates||{};t.rates={};Object.keys(o).forEach(k=>{if(k.length>3)t.rates[k]=o[k];else if(k!=='MYR')t.rates[k+'MYR']=o[k]/(o.MYR||1)})});
+DB.trips.forEach(t=>{delete t.rates;t.expenses.forEach(e=>{e.cur=e.cur||t.currency;delete e.locks})});
+let S=DB.trips.find(x=>x.id===DB.activeTripId)||DB.trips[0];
+const tr=(k,...a)=>(DB.lang==='zh'&&ZH[k]||k).replace(/\{(\d)\}/g,(_,i)=>a[i]);
+const snaps={},snap=()=>JSON.stringify({...S,updatedAt:0});
+snaps[S.id]=snap();
+function persist(){
+  const j=snap();if(snaps[S.id]&&snaps[S.id]!==j)S.updatedAt=Date.now();snaps[S.id]=j;DB.activeTripId=S.id;
+  try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('Could not save on this device')}
+}
+// Order matters: the first matching rule wins.
+const ICONS=[
+ ['☕',/\b(coffee|cafe|café|kopi|boba)\b|咖啡|奶茶/i],
+ ['🍽️',/\b(food|seafood|dinner|lunch|breakfast|supper|brunch|meals?|drinks?)\b|吃|餐|宵夜|饭|海鲜|美食/i],
+ ['✈️',/\bflights?\b|机票/i],
+ ['🚗',/\b(grab|taxi|uber|petrol|gas|fuel|tolls?|bus|train|parking)\b|油|过路费|车费|车票|打车|停车/i],
+ ['🏨',/\b(hotel|homestay|stay|hostel|resort|airbnb|motel)\b|民宿|酒店|住宿/i],
+ ['🎟️',/\b(tickets?|entry|admission|pass|museum|theme ?park|karaoke)\b|票|入场|博物馆|乐园/i],
+ ['🏊',/\b(swim|swimming|pool|beach|snorkel(l?ing)?|div(e|ing)|hik(e|ing)|camping)\b|游泳|泳池|海边|潜水|露营|爬山/i],
+ ['🛒',/\b(mart|minimart|grocery|groceries|convenience|pharmacy)\b|买|超市|药房|便利店/i],
+ ['🏷️',/(?:)/]];
+const catOf=e=>ICONS[e.cat]?e.cat:ICONS.findIndex(i=>i[1].test(e.note));
+function applyLang(){
+  document.documentElement.lang=DB.lang==='zh'?'zh-CN':'en';
+  const set=(q,k)=>document.querySelector(q).textContent=tr(k);
+  [['h1','Group Split & Payback'],['header p','Add what everyone paid. Settle up in the fewest transfers.'],['#demo','Reset demo'],['#fresh','New empty trip'],['#settleLabel','Settle in'],['#customLabel','Custom rate'],['#live','Reset to live'],['#clear','Clear all'],['.col .card h2','Trip and members'],['#addMember','Add member'],['#splitLabel','Split equally among'],['#all','Select all'],['#cancel','Cancel edit'],['#list','Expenses'],['.hero div','Total spend'],['#copy','Copy Summary'],['#image','Save Image']].forEach(([q,k])=>{if(q!=='#list')set(q,k)});
+  $('list').previousElementSibling.textContent=tr('Expenses');
+  $('transfers').previousElementSibling.textContent=tr('Who pays whom');
+  $('balances').previousElementSibling.textContent=tr('Balances');
+  ['What was it for?','Amount','Paid by'].forEach((k,i)=>document.querySelectorAll('.fields label')[i].firstChild.textContent=tr(k));
+  $('note').placeholder=tr('e.g. Dinner');$('newName').placeholder=tr('New member name');$('newName').setAttribute('aria-label',tr('New member name'));
+  $('title').placeholder=tr('Trip or group name');$('title').setAttribute('aria-label',tr('Trip or group name'));
+  $('amcur').setAttribute('aria-label',tr('Expense currency'));$('rate').setAttribute('aria-label',tr('Exchange rate'));
+  $('lang').innerHTML=DB.lang==='zh'?'EN / <u>中文</u>':'<u>EN</u> / 中文';
+  $('formTitle').textContent=tr(editing?'Edit expense':'Add an expense');$('save').textContent=tr(editing?'Save changes':'Add expense');
+}
+const dp=c=>c==='JPY'?0:2;
+const money=(c,cur=S.currency,sym=CUR[cur])=>(c<0?'-':'')+sym+' '+(Math.abs(c)/10**dp(cur)).toLocaleString('en-MY',{minimumFractionDigits:dp(cur),maximumFractionDigits:dp(cur)});
+const FXKEY='komorebi-fx-v1';
+let LIVE=read(FXKEY),fxState=LIVE?'saved':'offline';
+const R=c=>(LIVE&&LIVE.rates&&LIVE.rates[c]>0&&LIVE.rates[c])||FX[c];
+const pair=(a,b)=>a===b?1:R(a)/R(b);
+const fmtR=r=>String(Number(r.toPrecision(6)));
+// Value of 1 unit of the expense currency, in the settlement currency.
+const rate=e=>e.cur===S.currency?1:e.rate?e.rate*pair(e.rateTo,S.currency):pair(e.cur,S.currency);
+const SOURCES=[
+  ['frankfurter','https://api.frankfurter.dev/v1/latest?base=MYR'],
+  ['er-api','https://open.er-api.com/v6/latest/MYR']];
+let fetching=false;
+function status(){
+  const el=$('fxStatus');
+  const d=LIVE&&new Date(LIVE.at),loc=DB.lang==='zh'?'zh-CN':'en-GB';
+  const stamp=d?' · '+tr('Updated {0}',(d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString(loc)+' ')+d.toLocaleTimeString('en-GB')):'';
+  el.textContent=fetching?tr('Checking rates…'):'● '+tr({live:'Live FX',saved:'Cached',offline:'Offline fallback'}[fxState])+stamp;
+  el.title=LIVE?new Date(LIVE.at).toLocaleString(DB.lang==='zh'?'zh-CN':'en-GB'):tr('Built-in estimates');
+  $('credit').hidden=!(LIVE&&LIVE.src==='er-api');
+  $('refresh').textContent=tr('Refresh FX');$('refresh').disabled=fetching;
+}
+async function getRates(url){
+  const stop=new AbortController(),timer=setTimeout(()=>stop.abort(),5000);
+  try{
+    const res=await fetch(url,{signal:stop.signal,cache:'no-store'});if(!res.ok)throw 0;
+    const data=await res.json(),rates={MYR:1};
+    Object.keys(FX).forEach(c=>{if(c!=='MYR'){if(!(data.rates[c]>0))throw 0;rates[c]=1/data.rates[c]}});
+    return rates;
+  }finally{clearTimeout(timer)}
+}
+async function refreshFx(force){
+  if(fetching)return;
+  if(!force&&LIVE&&Date.now()-LIVE.at<432e5)return status();
+  fetching=true;status();
+  let got=false;
+  for(const [src,url] of SOURCES){
+    try{LIVE={at:Date.now(),src,rates:await getRates(url)};got=true;break}catch(e){}
+  }
+  fetching=false;fxState=got?'live':LIVE?'saved':'offline';
+  if(got){
+    try{localStorage.setItem(FXKEY,JSON.stringify(LIVE))}catch(e){}
+    syncFx();render();
+  }
+  status();
+  if(force)toast(got?'Rates updated':window.claude?'Live rates can’t load inside an artifact. Open the downloaded file to get them.':'Couldn’t fetch rates. Check your connection and try again.');
+}
+const conv=e=>Math.round(e.cents/100*rate(e)*10**dp(S.currency));
+const orig=e=>money(Math.round(e.cents/100*10**dp(e.cur)),e.cur,e.cur);
+function preview(){
+  const v=Number($('amount').value)*Number($('rate').value);
+  $('fxTo').textContent=S.currency+(v>0?' ≈ '+money(Math.round(v*10**dp(S.currency))):'');
+}
+function setCustom(on){$('custom').checked=on;$('rate').readOnly=!on;$('live').hidden=!on}
+// Live mode: the rate box always mirrors the latest rates. Custom mode: leave it alone.
+function syncFx(){
+  const c=$('amcur').value;$('fx').hidden=c===S.currency;$('fxFrom').textContent='1 '+c+' =';
+  if(!$('custom').checked)$('rate').value=fmtR(pair(c,S.currency));
+  preview();
+}
+function fx(e){
+  const on=!!(e&&e.rate&&e.cur===$('amcur').value);setCustom(on);
+  if(on)$('rate').value=fmtR(rate(e));
+  syncFx();
+}
+const name=id=>(S.members.find(m=>m.id===id)||{}).name||'?';
+let toastTimer;
+function toast(t){$('toast').textContent=tr(t);clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').textContent='',3000)}
+
+function calc(){
+  const m={};S.members.forEach(x=>m[x.id]={id:x.id,paid:0,share:0});
+  let total=0,rounded=false;
+  S.expenses.forEach((e,i)=>{
+    const n=e.split.length,v=conv(e),base=Math.floor(v/n),extra=v%n;
+    total+=v;m[e.payer].paid+=v;rounded=rounded||extra>0;
+    e.split.forEach((id,j)=>m[id].share+=base+(((j-i%n+n)%n)<extra?1:0));
+  });
+  const people=Object.values(m);people.forEach(p=>p.net=p.paid-p.share);
+  return{total,rounded,people,transfers:settle(people.filter(p=>p.net))};
+}
+// Fewest transfers: split balances into as many zero-sum groups as possible.
+function settle(p){
+  let groups=[p];
+  if(p.length&&p.length<=16){
+    const N=1<<p.length,sum=new Array(N).fill(0),dp=new Array(N).fill(0);
+    for(let k=1;k<N;k++){
+      const low=31-Math.clz32(k&-k);sum[k]=sum[k&(k-1)]+p[low].net;
+      for(let i=0;i<p.length;i++)if(k>>i&1)dp[k]=Math.max(dp[k],dp[k^1<<i]);
+      if(!sum[k])dp[k]++;
+    }
+    let k=N-1,g=[];groups=[];
+    while(k){
+      const need=dp[k]-(sum[k]?0:1);
+      const i=p.findIndex((_,i)=>k>>i&1&&dp[k^1<<i]===need);
+      g.push(p[i]);k^=1<<i;
+      if(!sum[k]){groups.push(g);g=[]}
+    }
+  }
+  const out=[];
+  groups.forEach(g=>{
+    const owe=g.filter(x=>x.net<0).map(x=>({id:x.id,v:-x.net})).sort((a,b)=>b.v-a.v);
+    const get=g.filter(x=>x.net>0).map(x=>({id:x.id,v:x.net})).sort((a,b)=>b.v-a.v);
+    let i=0,j=0;
+    while(i<owe.length&&j<get.length){
+      const v=Math.min(owe[i].v,get[j].v);
+      out.push({from:owe[i].id,to:get[j].id,v});
+      owe[i].v-=v;get[j].v-=v;
+      if(!owe[i].v)i++;if(!get[j].v)j++;
+    }
+  });
+  return out;
+}
+
+function form(e){
+  editing=e?e.id:null;
+  $('formTitle').textContent=tr(e?'Edit expense':'Add an expense');
+  $('save').textContent=tr(e?'Save changes':'Add expense');
+  $('cancel').hidden=!e;
+  $('note').value=e?e.note:'';$('amount').value=e?(e.cents/100).toFixed(dp(e.cur)):'';
+  $('amcur').value=e?e.cur:(S.lastCur||S.currency);fx(e);
+  pickers(e?e.payer:$('payer').value,e?e.split:S.members.map(m=>m.id));
+}
+function pickers(payer,split){
+  $('payer').innerHTML=S.members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  if(S.members.some(m=>m.id===payer))$('payer').value=payer;
+  $('split').innerHTML=S.members.map(m=>`<label class="check"><input type="checkbox" value="${esc(m.id)}" ${split.includes(m.id)?'checked':''}>${esc(m.name)}</label>`).join('')||`<p class="mute">${tr('Add a member first.')}</p>`;
+}
+const checked=()=>[...$('split').querySelectorAll(':checked')].map(x=>x.value);
+
+function render(){
+  persist();if(!S.members.some(m=>m.id===filter))filter=null;
+  $('trips').textContent='🗂 '+tr('Trips')+' ('+DB.trips.length+')';
+  const r=calc();
+  $('title').value=S.title;$('currency').value=S.currency;
+  $('members').innerHTML=S.members.map(m=>`<span class="chip">${av(m.id)}<input data-id="${esc(m.id)}" value="${esc(m.name)}" maxlength="24" aria-label="Rename ${esc(m.name)}"><button data-remove="${esc(m.id)}" aria-label="Remove ${esc(m.name)}">×</button></span>`).join('');
+  const shown=S.expenses.filter(e=>!filter||e.payer===filter||e.split.includes(filter));
+  $('list').innerHTML=(filter?`<button class="filter" data-clear>${esc(tr('Showing {0} ({1}). Clear filter ×',name(filter),shown.length))}</button>`:'')+(shown.map(e=>{const n=e.split.length;return `<div class="item${filter?' hit':''}"><b title="${esc(e.note)}"><button type="button" class="cat" data-cat="${esc(e.id)}" title="${tr('Change category')}" aria-label="${tr('Change category')}">${ICONS[catOf(e)][0]}</button> ${esc(e.note)}</b><b class="amt${e.cur===S.currency?'':' fx'}">${e.cur===S.currency?'':`<small>${e.rate?`<span title="${tr('Custom rate')}">✎ </span>`:''}${orig(e)} → </small>`}${money(conv(e))}</b>
+<span class="meta mute" title="${esc(tr('Split among {0}',e.split.map(name).join(', ')))}">${esc(tr('Paid by {0}',name(e.payer)))} · ${n===1&&DB.lang!=='zh'?'1 person':tr('{0} people',n)} · ${conv(e)%n?'≈':''}${tr('{0}/ea',money(Math.round(conv(e)/n)))}</span>
+<span class="acts"><button data-edit="${esc(e.id)}">${tr('Edit')}</button><button class="danger" data-del="${esc(e.id)}">${tr('Delete')}</button></span></div>`}).join('')||`<p class="mute">${tr(filter?'No expenses for this member.':S.members.length?'No expenses yet. Add the first one above.':'Add members first, then your first expense.')}</p>`);
+  $('total').textContent=money(r.total);
+  $('count').textContent=tr('{0} expenses',S.expenses.length)+' · '+tr('{0} members',S.members.length);
+  $('transfers').innerHTML=r.transfers.map(t=>{const label=esc(tr('{0} pays {1}',name(t.from),name(t.to)));return `<div class="transfer" title="${label}"><span class="flow">${av(t.from)}<svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M1 6h15M11 1l5 5-5 5"/></svg>${av(t.to)}</span><span class="who">${label}</span><strong>${money(t.v)}</strong></div>`}).join('')||`<div class="transfer settled">${tr(S.expenses.length?'All settled. Nobody owes anything.':'All settled. Add an expense to start splitting.')}</div>`;
+  $('rounding').textContent=r.rounded?tr('Some amounts don’t divide evenly, so a few shares differ by one smallest unit.'):'';
+  const max=Math.max(1,...r.people.map(p=>Math.abs(p.net)));
+  $('balances').innerHTML='<div style="overflow-x:auto"><table><tr>'+['Name','Paid','Share','Net'].map(k=>`<th>${tr(k)}</th>`).join('')+'</tr>'+r.people.map(p=>{const c=`var(${p.net<0?'--red':'--leaf'})`,w=Math.abs(p.net)/max*50;return `<tr><td><span class="person">${av(p.id)}<span>${esc(name(p.id))}</span></span></td><td>${money(p.paid)}</td><td>${money(p.share)}</td><td style="color:${c}"><b>${p.net>0?'+':''}${money(p.net)}</b><div class="bar" aria-hidden="true"><i style="background:${c};width:${w}%;left:${p.net<0?50-w:50}%"></i></div></td></tr>`}).join('')+'</table></div>';
+}
+
+function modal(html,buttons){
+  const d=$('dlg');d.innerHTML=html+'<div class="row" style="margin-top:12px"></div>';
+  buttons.forEach(([label,fn,cls,keep])=>{const b=document.createElement('button');b.textContent=tr(label);b.className=cls||'';b.onclick=()=>{if(!keep)d.close();if(fn)fn()};d.lastChild.append(b)});
+  d.showModal();
+}
+const replaceAll=(data,msg)=>{Object.assign(S,data);filter=null;form();render();toast(msg)};
+function open_(t){S=t;filter=null;snaps[S.id]=snap();$('newName').value='';form();render()}
+const blank=()=>trip({title:'',currency:S.currency,members:[],expenses:[]});
+const label=t=>t.title||tr('Untitled trip');
+function history_(){
+  modal(`<h2>${tr('Trip history')}</h2>`+[...DB.trips].sort((a,b)=>b.updatedAt-a.updatedAt).map(t=>`<div class="trip"><button data-open="${esc(t.id)}" class="${t===S?'on':''}"><span>${esc(label(t))}</span><span class="mute">${new Date(t.updatedAt).toLocaleDateString(DB.lang==='zh'?'zh-CN':'en-GB')} · ${tr('{0} expenses',t.expenses.length)}</span></button><button class="danger" data-drop="${esc(t.id)}">${tr('Delete')}</button></div>`).join(''),
+  [['Close'],['New trip',()=>{const t=blank();DB.trips.push(t);open_(t)},'primary']]);
+}
+$('trips').onclick=history_;
+$('dlg').addEventListener('click',e=>{
+  const b=e.target.closest('[data-open],[data-drop]');if(!b)return;
+  const t=DB.trips.find(x=>x.id===(b.dataset.open||b.dataset.drop));$('dlg').close();
+  if(b.dataset.open)return open_(t);
+  modal(`<h2>${tr('Delete this trip?')}</h2><p>${esc(tr('“{0}” and its expenses will be gone for good.',label(t)))}</p>`,[['Keep it',history_],['Delete trip',()=>{DB.trips=DB.trips.filter(x=>x!==t);if(!DB.trips.length)DB.trips=[blank()];if(t===S)open_(DB.trips[0]);else render()},'danger']]);
+});
+$('lang').onclick=()=>{DB.lang=DB.lang==='zh'?'en':'zh';const keep=checked();applyLang();status();pickers($('payer').value,keep);render()};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-filter],[data-clear]');if(!b)return;
+  filter=b.dataset.filter&&b.dataset.filter!==filter?b.dataset.filter:null;render();
+});
+
+$('currency').innerHTML=Object.keys(CUR).map(c=>`<option>${c}</option>`).join('');
+$('currency').onchange=e=>{S.currency=e.target.value;fx(S.expenses.find(x=>x.id===editing));render();toast(tr('All amounts converted to {0}',S.currency));refreshFx()};
+$('amcur').innerHTML=$('currency').innerHTML;
+$('amcur').onchange=()=>fx(S.expenses.find(x=>x.id===editing));
+$('rate').oninput=preview;
+$('custom').onchange=e=>{setCustom(e.target.checked);syncFx();if(e.target.checked)$('rate').focus()};
+$('live').onclick=()=>{setCustom(false);syncFx()};
+$('amount').oninput=preview;
+$('refresh').onclick=()=>refreshFx(true);
+$('fresh').onclick=()=>{const t=blank();DB.trips.push(t);open_(t);toast('New trip started');$('newName').focus()};
+$('title').onchange=e=>{S.title=e.target.value.trim();render()};
+const taken=(n,id)=>S.members.some(m=>m.id!==id&&m.name.toLowerCase()===n.toLowerCase());
+$('addMember').onclick=()=>{
+  const n=$('newName').value.trim();
+  if(!n||taken(n))return toast(n?'That name is already used':'Enter a name first');
+  const keep=checked(),m={id:uid(),name:n};S.members.push(m);$('newName').value='';
+  pickers($('payer').value,[...keep,m.id]);render();
+};
+$('newName').onkeydown=e=>{if(e.key==='Enter')$('addMember').click()};
+$('members').onchange=e=>{
+  const m=S.members.find(m=>m.id===e.target.dataset.id),n=e.target.value.trim();
+  if(!n||taken(n,m.id)){toast('Names must be unique and not empty');e.target.value=m.name;return}
+  m.name=n;pickers($('payer').value,checked());render();
+};
+$('members').onclick=e=>{
+  const id=e.target.dataset.remove;if(!id)return;
+  if(S.expenses.some(x=>x.payer===id||x.split.includes(id)))return toast(tr('{0} is in an expense. Edit or delete it first.',name(id)));
+  S.members=S.members.filter(m=>m.id!==id);pickers($('payer').value,checked());render();
+};
+$('all').onclick=()=>$('split').querySelectorAll('input').forEach(x=>x.checked=true);
+$('cancel').onclick=()=>form();
+$('save').onclick=()=>{
+  const cur=$('amcur').value,cents=Math.round(Number($('amount').value)*10**dp(cur))*10**(2-dp(cur)),split=checked();
+  if(cur!==S.currency&&!(Number($('rate').value)>0))return toast('Enter an exchange rate above zero');
+  if(!(cents>0&&cents<=1e11))return toast('Enter an amount above zero');
+  if(!split.length)return toast('Choose at least one person to split with');
+  const x={id:editing||uid(),note:$('note').value.trim()||tr('Expense'),cents,payer:$('payer').value,split,cur};
+  const old=S.expenses.find(e=>e.id===editing);
+  const same=old&&old.rate&&old.cur===cur;
+  if(cur===S.currency){if(same){x.rate=old.rate;x.rateTo=old.rateTo}}
+  else if($('custom').checked){
+    if(same&&$('rate').value===fmtR(rate(old))){x.rate=old.rate;x.rateTo=old.rateTo}
+    else{x.rate=Number($('rate').value);x.rateTo=S.currency}
+  }
+  S.lastCur=cur;
+  const i=S.expenses.findIndex(e=>e.id===x.id);
+  if(i>=0&&S.expenses[i].note===x.note)x.cat=S.expenses[i].cat;
+  if(i<0)S.expenses.push(x);else S.expenses[i]=x;
+  toast(i<0?'Expense added':'Changes saved');form();render();
+};
+$('list').onclick=e=>{
+  const {edit,del,cat}=e.target.dataset;
+  if(cat){const x=S.expenses.find(x=>x.id===cat);x.cat=(catOf(x)+1)%ICONS.length;render();$('list').querySelector(`[data-cat="${CSS.escape(cat)}"]`)?.focus()}
+  if(edit){form(S.expenses.find(x=>x.id===edit));$('formTitle').scrollIntoView({behavior:'smooth'})}
+  if(del)modal(`<h2>${tr('Delete this expense?')}</h2>`,[['Keep it'],['Delete expense',()=>{S.expenses=S.expenses.filter(x=>x.id!==del);if(editing===del)form();render()},'danger']]);
+};
+$('demo').onclick=()=>modal(`<h2>${tr('Reset to demo data?')}</h2><p>${tr('This trip’s members and expenses will be replaced.')}</p>`,[['Keep my data'],['Reset demo',()=>replaceAll(demo(),'Demo restored'),'danger']]);
+$('clear').onclick=()=>modal(`<h2>${tr('Clear all?')}</h2><p>${tr('This removes every member and expense in this trip. It cannot be undone.')}</p>`,[['Keep my data'],['Clear all',()=>replaceAll({title:'',currency:S.currency,members:[],expenses:[]},'Cleared'),'danger']]);
+
+function summary(){
+  const r=calc();
+  return [`*${S.title||tr('Group split')}*`,`${tr('Total spend')}: ${money(r.total)}`,tr('Settled in {0}',S.currency),'',
+    ...(S.expenses.some(e=>e.cur!==S.currency)?[tr('*Converted expenses*'),...S.expenses.filter(e=>e.cur!==S.currency).map(e=>`• ${e.note}: ${orig(e)} → ${money(conv(e))} (1 ${e.cur} = ${fmtR(rate(e))} ${S.currency})`),'']:[]),tr('*Each person’s share*'),
+    ...r.people.map(p=>`• ${name(p.id)}: ${money(p.share)} ${tr('(paid {0})',money(p.paid))}`),'',tr('*Settle up*'),
+    ...(r.transfers.length?r.transfers.map(t=>`• ${tr('{0} pays {1}',name(t.from),name(t.to))} ${money(t.v)}`):[tr('All settled')+' ✅']),
+    ...(r.rounded?['',tr('Some shares differ by one smallest unit due to rounding.')]:[]),'','Designed by Komorebi Studio'].join('\n');
+}
+let copyTimer;
+function copied(){
+  const b=$('copy');b.textContent=tr('✓ Copied!');b.classList.add('done');toast('Summary copied');
+  clearTimeout(copyTimer);copyTimer=setTimeout(()=>{b.textContent=tr('Copy Summary');b.classList.remove('done')},2000);
+}
+$('copy').onclick=async()=>{
+  const text=summary();
+  try{await navigator.clipboard.writeText(text);copied()}
+  catch(e){modal(`<h2>${tr('Copy your summary')}</h2><textarea readonly></textarea>`,[['Close']]);const t=$('dlg').querySelector('textarea');t.value=text;t.select();if(document.execCommand('copy'))copied()}
+};
+
+async function card(){
+  try{await document.fonts.load('700 40px "Bricolage Grotesque"');await document.fonts.load('600 24px Figtree')}catch(e){}
+  const r=calc(),c=document.createElement('canvas'),W=720,H=350+Math.max(1,r.transfers.length)*76;
+  c.width=W*2;c.height=H*2;
+  const g=c.getContext('2d');g.scale(2,2);
+  const box=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+  const text=(s,x,y,size,col,max,head,align)=>{
+    g.font=`${head?700:600} ${size}px ${head?'"Bricolage Grotesque"':'Figtree'}, sans-serif`;g.fillStyle=col;g.textAlign=align||'left';
+    if(g.measureText(s).width>max){while(s&&g.measureText(s+'…').width>max)s=s.slice(0,-1);s+='…'}
+    g.fillText(s,x,y);
+  };
+  box(0,0,W,H,'#eef5ee');box(0,0,W,210,'#17674c');box(0,210,W,8,'#ffd76a');
+  text(S.title||tr('Group split'),40,70,36,'#fff',640,true);
+  text(tr('Total spend')+' · '+tr('Settled in {0}',S.currency),40,120,20,'#cfe8db',640);
+  text(money(r.total),40,175,52,'#fff',640,true);
+  text(tr('Who pays whom'),40,262,24,'#17322a',640,true);
+  const rows=r.transfers.length?r.transfers:[null];
+  rows.forEach((t,i)=>{
+    const y=282+i*76;box(40,y,640,64,'#fff');box(40,y,7,64,'#ffd76a');
+    if(!t)return text(tr('All settled'),64,y+40,24,'#17674c',600);
+    text(tr('{0} pays {1}',name(t.from),name(t.to)),64,y+40,22,'#17322a',360);
+    text(money(t.v),660,y+40,24,'#17674c',220,true,'right');
+  });
+  text('Designed by Komorebi Studio',360,H-26,18,'#587067',640,false,'center');
+  return c;
+}
+let downloads=null;
+if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>downloads=d);
+$('image').onclick=async()=>{
+  const c=await card(),url=c.toDataURL('image/png'),filename='group-split.png';
+  modal(`<h2>${tr('Your summary card')}</h2><img alt="${tr('Your summary card')}"><p class="mute">${tr('If the download doesn’t start, press and hold or right-click the image to save it.')}</p>`,[['Close'],['Download PNG',()=>{
+    if(window.claude&&window.claude.use){
+      if(!downloads)return toast('Download unavailable here. Save the image from the preview.');
+      c.toBlob(b=>downloads.save({filename,data:b}).then(()=>toast('Image saved'),()=>toast('Image was not saved')));
+    }else{const a=document.createElement('a');a.href=url;a.download=filename;a.click()}
+  },'primary',true]]);
+  $('dlg').querySelector('img').src=url;
+};
+applyLang();form();render();status();refreshFx();
+</script>
+</body>
+</html>
